@@ -15,6 +15,7 @@ public class FactionTerritoryConnector {
     public FactionTerritoryConnector() {
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new ClaimSyncManager());
+        MinecraftForge.EVENT_BUS.register(new ClaimProtection());
         MinecraftForge.EVENT_BUS.register(new CurrencyBridge());
         MinecraftForge.EVENT_BUS.register(new RecruitsClaimEditor());
         MinecraftForge.EVENT_BUS.register(new RecruitsSyncTask());

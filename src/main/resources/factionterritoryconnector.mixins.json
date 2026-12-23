@@ -4,6 +4,7 @@
   "package": "com.ftc.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "CannonProjectileMixin",
     "ServerClaimsManagerMixin"
   ],
   "injectors": {
