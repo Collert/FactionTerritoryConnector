@@ -1,4 +1,4 @@
-package com.ftc.mixin.client;
+package com.ftc.client;
 
 import xaero.pac.client.claims.api.IClientClaimsManagerAPI;
 import xaero.pac.client.claims.player.api.IClientPlayerClaimInfoAPI;

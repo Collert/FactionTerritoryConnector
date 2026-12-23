@@ -1,5 +1,6 @@
 package com.ftc.mixin.client;
 
+import com.ftc.client.ClaimTooltipCache;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
