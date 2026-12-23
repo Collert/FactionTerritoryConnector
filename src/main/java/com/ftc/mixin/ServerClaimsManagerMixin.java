@@ -31,6 +31,9 @@ public abstract class ServerClaimsManagerMixin {
                                     CallbackInfoReturnable<AreaClaimResult> cir) {
         if (action == ClaimsManager.Action.CLAIM && FactionClaimPermissionHandler.shouldBlockClaimRequest(playerId)) {
             cir.setReturnValue(new AreaClaimResult(Set.of(ClaimResult.Type.CLAIM_LIMIT_REACHED), left, top, right, bottom));
+        } else if (action == ClaimsManager.Action.UNCLAIM
+                && FactionClaimPermissionHandler.shouldBlockUnclaimRequest(dimension, playerId, left, top, right, bottom)) {
+            cir.setReturnValue(new AreaClaimResult(Set.of(), left, top, right, bottom));
         }
     }
 
@@ -40,6 +43,15 @@ public abstract class ServerClaimsManagerMixin {
                                 int x, int z, boolean replace, CallbackInfoReturnable<ClaimResult<PlayerChunkClaim>> cir) {
         if (FactionClaimPermissionHandler.shouldBlockClaimRequest(playerId)) {
             cir.setReturnValue(new ClaimResult<>(null, ClaimResult.Type.CLAIM_LIMIT_REACHED));
+        }
+    }
+
+    // Single-chunk unclaims, used by the /openpac-claims commands.
+    @Inject(method = "tryToUnclaimTyped", at = @At("HEAD"), cancellable = true)
+    private void ftc$checkUnclaim(ResourceLocation dimension, UUID playerId, int fromX, int fromZ, int x, int z, boolean replace,
+                                  CallbackInfoReturnable<ClaimResult<PlayerChunkClaim>> cir) {
+        if (FactionClaimPermissionHandler.shouldBlockUnclaimRequest(dimension, playerId, x, z, x, z)) {
+            cir.setReturnValue(new ClaimResult<>(null, ClaimResult.Type.NOT_CLAIMED_BY_USER));
         }
     }
 

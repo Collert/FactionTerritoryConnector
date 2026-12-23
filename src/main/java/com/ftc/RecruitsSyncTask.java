@@ -6,6 +6,8 @@ import com.talhanation.recruits.world.RecruitsFaction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import xaero.pac.common.claims.player.api.IPlayerClaimPosListAPI;
@@ -43,6 +45,17 @@ public class RecruitsSyncTask {
             ClaimSyncManager.refreshTerritoryNames(server);
         } catch (Exception e) {
             FactionTerritoryConnector.LOGGER.error("Failed to sync Recruits claims to OPAC", e);
+        }
+    }
+
+    /** One last sync, so a change made in Recruits just before a shutdown isn't forgotten. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onServerStopping(ServerStoppingEvent event) {
+        if (ClaimEvents.recruitsClaimManager == null) return;
+        try {
+            syncClaims(event.getServer());
+        } catch (Exception e) {
+            FactionTerritoryConnector.LOGGER.error("Failed to sync Recruits claims to OPAC while stopping", e);
         }
     }
 
@@ -91,18 +104,20 @@ public class RecruitsSyncTask {
                 }
             }
 
-            // OPAC claims of faction leaders that Recruits doesn't know about.
+            // OPAC claims that Recruits doesn't have.
             for (Map.Entry<ChunkPos, UUID> entry : opacOwners.entrySet()) {
                 ChunkPos pos = entry.getKey();
                 if (recruitsOwners.containsKey(pos)) continue;
-                RecruitsFaction faction = factionsByLeader.get(entry.getValue());
-                if (faction == null) continue; // Not faction territory (admin, server or factionless claims).
+                if (PlayerConfig.SERVER_CLAIM_UUID.equals(entry.getValue())) continue;
 
                 if (ClaimSyncManager.isManaged(pos)) {
                     // It was in both before, so Recruits removed it: remove it from OPAC too.
+                    // Checked before looking up the faction, because a disbanded faction no longer has one.
                     opac.unclaim(ClaimSyncManager.OVERWORLD, pos.x, pos.z);
                     FactionTerritoryConnector.LOGGER.debug("Recruits sync: unclaimed {} in OPAC (removed in Recruits)", pos);
                 } else {
+                    RecruitsFaction faction = factionsByLeader.get(entry.getValue());
+                    if (faction == null) continue; // Not faction territory (admin or factionless claims).
                     // Never synced (e.g. claimed before this mod was installed): bring it into Recruits.
                     RecruitsClaimEditor.queueAdd(pos, faction, entry.getValue());
                 }

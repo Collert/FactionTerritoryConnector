@@ -3,9 +3,12 @@ package com.ftc;
 import com.talhanation.recruits.world.RecruitsFaction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.server.ServerLifecycleHooks;
+import xaero.pac.common.claims.player.api.IPlayerClaimPosListAPI;
+import xaero.pac.common.claims.player.api.IPlayerDimensionClaimsAPI;
 import xaero.pac.common.server.api.OpenPACServerAPI;
 import xaero.pac.common.server.player.config.PlayerConfig;
 import xaero.pac.common.server.player.config.api.IPlayerConfigAPI;
@@ -64,6 +67,26 @@ public class FactionClaimPermissionHandler {
         if (reason == null) return false;
         player.sendSystemMessage(reason);
         return true;
+    }
+
+    /**
+     * Called before OPAC handles an unclaim request. Returns true (and tells the player why) if the area includes
+     * their own land that is under siege, so a leader can't end a siege by giving the land up.
+     */
+    public static boolean shouldBlockUnclaimRequest(ResourceLocation dimension, UUID playerId, int left, int top, int right, int bottom) {
+        if (!ClaimSyncManager.OVERWORLD.equals(dimension)) return false;
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(playerId);
+        if (player == null || isBypassing(player)) return false;
+
+        IPlayerDimensionClaimsAPI claims = OpenPACServerAPI.get(server).getServerClaimsManager().getPlayerInfo(playerId).getDimension(dimension);
+        if (claims == null) return false;
+        boolean besieged = claims.getStream().flatMap(IPlayerClaimPosListAPI::getStream).anyMatch(pos ->
+                pos.x >= left && pos.x <= right && pos.z >= top && pos.z <= bottom && RecruitsClaimEditor.isUnderSiege(pos));
+        if (besieged) {
+            player.sendSystemMessage(Component.literal("You can't give up land while it's under siege.").withStyle(ChatFormatting.RED));
+        }
+        return besieged;
     }
 
     /**

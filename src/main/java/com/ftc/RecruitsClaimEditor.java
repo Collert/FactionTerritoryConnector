@@ -48,6 +48,14 @@ public class RecruitsClaimEditor {
         return claim != null && ClaimSyncManager.isSameFaction(ClaimSyncManager.getLiveOwner(claim), faction);
     }
 
+    /** True if this chunk is part of a Recruits claim that is being sieged. */
+    public static boolean isUnderSiege(ChunkPos pos) {
+        RecruitsClaimManager manager = ClaimEvents.recruitsClaimManager;
+        if (manager == null) return false;
+        RecruitsClaim claim = manager.getClaim(pos);
+        return claim != null && claim.isUnderSiege;
+    }
+
     public static void queueAdd(ChunkPos pos, RecruitsFaction faction, UUID leaderId) {
         pendingEdits.add(new PendingEdit(pos, faction, leaderId));
     }
