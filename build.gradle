@@ -71,7 +71,9 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
     // Include all JARs dropped into the 'libs' folder
-    implementation fg.deobf("blank:open-parties-and-claims-forge:1.20.1-0.25.10")
+    compileOnly fg.deobf("maven.modrinth:xaeros-world-map:forge-1.20.1-1.47.0")
+    compileOnly fg.deobf("maven.modrinth:xaeros-minimap:forge-1.20.1-26.6.0")
+    compileOnly fg.deobf("curse.maven:minecolonies-245506:6312077")
     implementation fg.deobf("blank:recruits:1.20.1-1.14.2.3")
 }
 

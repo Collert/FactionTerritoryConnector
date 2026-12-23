@@ -1,13 +1,17 @@
 {
-  "required": false,
+  "required": true,
   "minVersion": "0.8",
   "package": "com.ftc.mixin.client",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "XaeroMapClaimsHighlighterMixin",
-    "XaeroMinimapClaimsHighlighterMixin"
+    "ClaimOverlayManagerMixin",
+    "GuiMapMixin",
+    "InfoDisplayRendererMixin",
+    "MinimapHighlightersMixin",
+    "RecruitsMapScreenMixin",
+    "WorldMapHighlightersMixin"
   ],
   "injectors": {
-    "defaultRequire": 0
+    "defaultRequire": 1
   }
 }

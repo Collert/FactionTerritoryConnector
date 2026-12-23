@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "CannonProjectileMixin",
-    "ServerClaimsManagerMixin"
+    "ColonyChunkOwnerMixin",
+    "MessageDeleteClaimMixin",
+    "MessageUpdateClaimMixin"
   ],
   "injectors": {
     "defaultRequire": 1
