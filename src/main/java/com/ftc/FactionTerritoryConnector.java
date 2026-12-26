@@ -19,5 +19,6 @@ public class FactionTerritoryConnector {
         Network.register();
         MinecraftForge.EVENT_BUS.register(new CityTracker());
         MinecraftForge.EVENT_BUS.register(new ClaimProtection());
+        MinecraftForge.EVENT_BUS.register(new Raids());
     }
 }

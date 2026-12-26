@@ -3,6 +3,7 @@ package com.ftc.network;
 import com.ftc.City;
 import com.ftc.ClaimService;
 import com.ftc.FactionTerritoryConnector;
+import com.ftc.Raids;
 import com.ftc.client.ClientTerritories;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +18,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public final class Network {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(FactionTerritoryConnector.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -30,6 +31,9 @@ public final class Network {
     /** Client to server: claim (or give up) this rectangle of overworld chunks. The server checks everything. */
     public record ClaimRequest(boolean claim, int left, int top, int right, int bottom) {}
 
+    /** Client to server: start a raid on this city. The server checks everything. */
+    public record RaidRequest(City.Key city) {}
+
     private Network() {}
 
     public static void register() {
@@ -40,6 +44,8 @@ public final class Network {
         CHANNEL.registerMessage(2, ClaimRequest.class, Network::writeRequest,
                 buf -> new ClaimRequest(buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt()),
                 Network::handleRequest, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(3, RaidRequest.class, (m, buf) -> m.city().write(buf), buf -> new RaidRequest(City.Key.read(buf)),
+                Network::handleRaid, Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     private static void writeRequest(ClaimRequest m, FriendlyByteBuf buf) {
@@ -54,6 +60,14 @@ public final class Network {
         context.get().enqueueWork(() -> {
             ServerPlayer player = context.get().getSender();
             if (player != null) ClaimService.handle(player, m.claim(), m.left(), m.top(), m.right(), m.bottom());
+        });
+        context.get().setPacketHandled(true);
+    }
+
+    private static void handleRaid(RaidRequest m, Supplier<NetworkEvent.Context> context) {
+        context.get().enqueueWork(() -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) Raids.request(player, m.city());
         });
         context.get().setPacketHandled(true);
     }

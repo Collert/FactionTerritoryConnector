@@ -1,5 +1,6 @@
 package com.ftc.mixin;
 
+import com.ftc.Raids;
 import com.ftc.Sieges;
 import com.talhanation.recruits.ClaimEvents;
 import com.talhanation.recruits.world.RecruitsClaim;
@@ -39,7 +40,7 @@ public class ClaimEventsMixin {
 
     @Inject(method = "onBlockInteract", at = @At("HEAD"), cancellable = true)
     private void ftc$interact(PlayerInteractEvent.RightClickBlock event, CallbackInfo ci) {
-        if (ftc$elsewhere(event.getLevel())) ci.cancel();
+        if (ftc$elsewhere(event.getLevel()) || Raids.opensClaim(event.getLevel(), event.getPos(), event.getEntity())) ci.cancel();
     }
 
     /** The only place where a siege wears a claim down. */

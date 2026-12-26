@@ -1,5 +1,6 @@
 package com.ftc.client;
 
+import com.ftc.City;
 import com.ftc.network.Network;
 import com.talhanation.recruits.client.ClientManager;
 import com.talhanation.recruits.world.RecruitsFaction;
@@ -14,7 +15,7 @@ import xaero.map.gui.dropdown.rightclick.RightClickOption;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 
-/** The claiming options in the world map's right-click menu. Drag with the right mouse button to select an area. */
+/** The claiming and raiding options in the world map's right-click menu. Drag with the right mouse button to select an area. */
 public final class ClaimMenu {
     private static final String KEY = "factionterritoryconnector.menu.";
 
@@ -23,7 +24,14 @@ public final class ClaimMenu {
     public static void addOptions(ArrayList<RightClickOption> options, IRightClickableElement target, ResourceKey<Level> dimension,
                                   @Nullable MapTileSelection selection, int blockX, int blockZ) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || dimension != Level.OVERWORLD || mc.player.level().dimension() != Level.OVERWORLD) return;
+        if (mc.player == null) return;
+        City city = ClientTerritories.cityAt(dimension, blockX >> 4, blockZ >> 4);
+        String ownFaction = ClientManager.ownFaction == null ? "" : ClientManager.ownFaction.getStringID();
+        if (city != null && mc.player.level().dimension() == dimension && !city.owner().equals(mc.player.getUUID())
+                && (city.factionId().isEmpty() || !city.factionId().equals(ownFaction))) {
+            add(options, target, "raid", new Network.RaidRequest(city.key()), city.name());
+        }
+        if (dimension != Level.OVERWORLD || mc.player.level().dimension() != Level.OVERWORLD) return;
         RecruitsFaction faction = ClientManager.ownFaction;
         if (faction == null) {
             add(options, target, "no_faction", null);
@@ -57,7 +65,7 @@ public final class ClaimMenu {
     }
 
     private static void add(ArrayList<RightClickOption> options, IRightClickableElement target, String key,
-                            @Nullable Network.ClaimRequest request, Object... args) {
+                            @Nullable Object request, Object... args) {
         options.add(new RightClickOption(KEY + key, options.size(), target) {
             @Override
             public void onAction(Screen screen) {

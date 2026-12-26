@@ -55,6 +55,14 @@ public final class ClientTerritories {
         return here == null ? null : here.chunks().get(ChunkPos.asLong(chunkX, chunkZ));
     }
 
+    @Nullable
+    public static City cityAt(ResourceKey<Level> dimension, int chunkX, int chunkZ) {
+        for (City city : cities.values()) {
+            if (city.dimension() == dimension && city.chunks().contains(ChunkPos.asLong(chunkX, chunkZ))) return city;
+        }
+        return null;
+    }
+
     /** A region is 32x32 chunks. */
     public static boolean hasLandInRegion(ResourceKey<Level> dimension, int regionX, int regionZ) {
         DimensionLand here = land.get(dimension);

@@ -6,13 +6,18 @@
   "mixins": [
     "CannonProjectileMixin",
     "ClaimEventsMixin",
+    "EntityCitizenMixin",
+    "GuardMixin",
     "MachineCollisionMixin",
     "MachineMixin",
     "MachineReachMixin",
     "MovingMachineMixin",
     "ColonyChunkOwnerMixin",
     "MessageDeleteClaimMixin",
-    "MessageUpdateClaimMixin"
+    "MessageUpdateClaimMixin",
+    "PermissionsMixin",
+    "RackMixin",
+    "RaidManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

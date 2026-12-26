@@ -1,8 +1,11 @@
 package com.ftc;
 
 import com.talhanation.recruits.ClaimEvents;
+import com.minecolonies.api.colony.IColony;
 import com.talhanation.recruits.world.RecruitsClaim;
+import com.talhanation.recruits.world.RecruitsFaction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -22,6 +25,7 @@ import java.lang.reflect.Field;
  * - explosions and cannon shots only damage claimed land while it's under siege
  * - outsiders can't use buckets there
  * - Create machines can't dig, harvest or cut there, unless they come from land of the same faction
+ * MineColonies protects cities from players, but not from machines and cannons, so those two rules cover cities as well.
  */
 public class ClaimProtection {
     /** Where the machine that's checking its path right now was assembled. Only used on the server's own thread. */
@@ -43,6 +47,7 @@ public class ClaimProtection {
 
     /** True if siege weapons can't damage this block, because it's on claimed land that isn't under siege. */
     public static boolean isProtectedFromSiegeWeapons(Level level, BlockPos pos) {
+        if (getCity(level, pos) != null) return true; // Cities can't be besieged.
         RecruitsClaim claim = getClaim(level, pos);
         return claim != null && !claim.isUnderSiege;
     }
@@ -52,10 +57,26 @@ public class ClaimProtection {
      * stand, or for moving ones where they were assembled.
      */
     public static boolean isProtectedFromMachine(Level level, BlockPos pos, BlockPos home) {
+        IColony city = getCity(level, pos);
+        if (city != null && city == getCity(level, home)) return false;
+        String side = getSide(level, pos, city);
+        return side != null && !side.equals(getSide(level, home, getCity(level, home)));
+    }
+
+    @Nullable
+    private static IColony getCity(Level level, BlockPos pos) {
+        return level instanceof ServerLevel world ? CityTracker.cityAt(world, new ChunkPos(pos)) : null;
+    }
+
+    /** Whose land this is: a faction, or a city owner without one. Null if it's nobody's. */
+    @Nullable
+    private static String getSide(Level level, BlockPos pos, @Nullable IColony city) {
+        if (city != null) {
+            RecruitsFaction faction = Factions.ofPlayerName(level.getServer(), city.getPermissions().getOwnerName());
+            return faction != null ? faction.getStringID() : "city owner " + city.getPermissions().getOwner();
+        }
         RecruitsClaim claim = getClaim(level, pos);
-        if (claim == null) return false;
-        RecruitsClaim homeClaim = getClaim(level, home);
-        return homeClaim == null || !Factions.isSame(Factions.ownerOf(claim), Factions.ownerOf(homeClaim));
+        return claim == null ? null : claim.getOwnerFactionStringID();
     }
 
     /** Create isn't on our build path, so this looks the field up by name. */
