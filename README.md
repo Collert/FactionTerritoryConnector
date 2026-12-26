@@ -17,3 +17,6 @@ The build then creates a GitHub release with the jar attached. It fails if the t
 ## Protection
 - Create machines (drills, saws, harvesters, ploughs, rollers) can't touch claimed land unless they stand on, or were assembled on, land of the same faction.
 - Protection only counts in the overworld, where the claims are. Recruits alone also protected the same coordinates in the Nether and the End.
+
+## Sieges
+Recruits decides when a siege starts and ends. This mod makes defenders slow the capture down: its speed is multiplied by attackers / (attackers + defenders). Allies of the defenders count, villagers and citizens don't.
