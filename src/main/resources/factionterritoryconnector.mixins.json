@@ -5,6 +5,11 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "CannonProjectileMixin",
+    "ClaimEventsMixin",
+    "MachineCollisionMixin",
+    "MachineMixin",
+    "MachineReachMixin",
+    "MovingMachineMixin",
     "ColonyChunkOwnerMixin",
     "MessageDeleteClaimMixin",
     "MessageUpdateClaimMixin"

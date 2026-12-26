@@ -13,3 +13,7 @@ GitHub Actions builds every push; the jar is attached to the run as `mod-jar`. T
 2. Tag that commit with the same version and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 The build then creates a GitHub release with the jar attached. It fails if the tag and `mod_version` differ.
+
+## Protection
+- Create machines (drills, saws, harvesters, ploughs, rollers) can't touch claimed land unless they stand on, or were assembled on, land of the same faction.
+- Protection only counts in the overworld, where the claims are. Recruits alone also protected the same coordinates in the Nether and the End.

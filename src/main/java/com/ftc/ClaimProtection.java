@@ -14,14 +14,21 @@ import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 
 /**
  * Closes the gaps in Recruits' land protection. Recruits stops outsiders from breaking and placing blocks by hand,
  * even during a siege. This adds:
  * - explosions and cannon shots only damage claimed land while it's under siege
  * - outsiders can't use buckets there
+ * - Create machines can't dig, harvest or cut there, unless they come from land of the same faction
  */
 public class ClaimProtection {
+    /** Where the machine that's checking its path right now was assembled. Only used on the server's own thread. */
+    @Nullable
+    public static BlockPos movingFrom;
+    private static Field anchor;
+
     @Nullable
     private static RecruitsClaim getClaim(Level level, BlockPos pos) {
         // Recruits claims only exist in the overworld.
@@ -38,6 +45,28 @@ public class ClaimProtection {
     public static boolean isProtectedFromSiegeWeapons(Level level, BlockPos pos) {
         RecruitsClaim claim = getClaim(level, pos);
         return claim != null && !claim.isUnderSiege;
+    }
+
+    /**
+     * True if a machine may not change this block. Machines have no owner we could ask, so what counts is where they
+     * stand, or for moving ones where they were assembled.
+     */
+    public static boolean isProtectedFromMachine(Level level, BlockPos pos, BlockPos home) {
+        RecruitsClaim claim = getClaim(level, pos);
+        if (claim == null) return false;
+        RecruitsClaim homeClaim = getClaim(level, home);
+        return homeClaim == null || !Factions.isSame(Factions.ownerOf(claim), Factions.ownerOf(homeClaim));
+    }
+
+    /** Create isn't on our build path, so this looks the field up by name. */
+    @Nullable
+    public static BlockPos assembledAt(Object contraption) {
+        try {
+            if (anchor == null) anchor = Class.forName("com.simibubi.create.content.contraptions.Contraption").getField("anchor");
+            return (BlockPos) anchor.get(contraption);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Create changed how its moving machines work", e);
+        }
     }
 
     @SubscribeEvent
