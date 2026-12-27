@@ -218,8 +218,9 @@ public class Raids {
             return;
         }
         List<ServerPlayer> defending = findDefenders(server, colony, raid);
-        if (defending.size() < Config.RAID_MIN_DEFENDERS.get()) {
-            refuse(player, "nobody_home");
+        if (defending.isEmpty() && !isAbandoned(server, colony)) {
+            int days = Config.RAID_ABSENT_DAYS.get();
+            refuse(player, days < 0 ? "nobody_home" : "nobody_home_days", days);
             return;
         }
 
@@ -332,10 +333,17 @@ public class Raids {
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        RaidRecords.get(player.server).takeNews(player.getUUID()).forEach((city, news) -> {
+        RaidRecords records = RaidRecords.get(player.server);
+        records.seen(player.getUUID());
+        records.takeNews(player.getUUID()).forEach((city, news) -> {
             IColony colony = IColonyManager.getInstance().getColonyByDimension(city.id(), city.dimension());
             if (colony != null) tell(List.of(player), ChatFormatting.RED, "while_away", news.attackers(), colony.getName(), news.killed());
         });
+    }
+
+    @SubscribeEvent
+    public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) RaidRecords.get(player.server).seen(player.getUUID());
     }
 
     @SubscribeEvent
@@ -366,10 +374,23 @@ public class Raids {
         return result;
     }
 
-    /** Owner, officers, friends and custom ranks, but not neutral or hostile ones. */
     private static boolean isMember(IColony colony, ServerPlayer player) {
         ColonyPlayer member = colony.getPermissions().getPlayers().get(player.getUUID());
-        return member != null && !member.getRank().isHostile() && member.getRank().getId() != IPermissions.NEUTRAL_RANK_ID;
+        return member != null && isMember(member);
+    }
+
+    /** Owner, officers, friends and custom ranks, but not neutral or hostile ones. */
+    private static boolean isMember(ColonyPlayer player) {
+        return !player.getRank().isHostile() && player.getRank().getId() != IPermissions.NEUTRAL_RANK_ID;
+    }
+
+    /** True if everyone from the city has been offline for so long that it may be raided without them. */
+    private static boolean isAbandoned(MinecraftServer server, IColony colony) {
+        int days = Config.RAID_ABSENT_DAYS.get();
+        if (days < 0) return false;
+        RaidRecords records = RaidRecords.get(server);
+        long since = System.currentTimeMillis() - days * 86_400_000L;
+        return colony.getPermissions().getPlayers().values().stream().filter(Raids::isMember).allMatch(member -> records.lastSeen(member.getID()) <= since);
     }
 
     /** The faction of the city's owner, or an empty string. */

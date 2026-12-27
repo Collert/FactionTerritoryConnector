@@ -14,10 +14,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Each city's last raid: how long it rests, and news for an owner who was offline. In data/factionterritoryconnector_raids.dat. */
+/** Each city's last raid: how long it rests, and news for an owner who was offline. Also when players were last here. In data/factionterritoryconnector_raids.dat. */
 class RaidRecords extends SavedData {
     private static final String NAME = "factionterritoryconnector_raids";
     private final Map<City.Key, Last> cities = new HashMap<>();
+    private final Map<UUID, Long> lastSeen = new HashMap<>();
 
     /** @param absentOwner the owner who hasn't heard of it yet, or null */
     record Last(long restsUntil, String attackers, int killed, @Nullable UUID absentOwner) {}
@@ -41,6 +42,19 @@ class RaidRecords extends SavedData {
         setDirty();
     }
 
+    void seen(UUID player) {
+        lastSeen.put(player, System.currentTimeMillis());
+        setDirty();
+    }
+
+    /** When this player was last online. Someone who was never noted, like in a world from before this record, counts from now. */
+    long lastSeen(UUID player) {
+        Long time = lastSeen.get(player);
+        if (time != null) return time;
+        seen(player);
+        return lastSeen.get(player);
+    }
+
     /** The raids this owner missed. They're only given once. */
     Map<City.Key, Last> takeNews(UUID owner) {
         Map<City.Key, Last> news = new HashMap<>();
@@ -60,6 +74,8 @@ class RaidRecords extends SavedData {
             result.cities.put(key, new Last(city.getLong("restsUntil"), city.getString("attackers"), city.getInt("killed"),
                     city.hasUUID("absentOwner") ? city.getUUID("absentOwner") : null));
         }
+        CompoundTag seen = tag.getCompound("lastSeen");
+        for (String id : seen.getAllKeys()) result.lastSeen.put(UUID.fromString(id), seen.getLong(id));
         return result;
     }
 
@@ -77,6 +93,9 @@ class RaidRecords extends SavedData {
             list.add(city);
         });
         tag.put("cities", list);
+        CompoundTag seen = new CompoundTag();
+        lastSeen.forEach((player, time) -> seen.putLong(player.toString(), time));
+        tag.put("lastSeen", seen);
         return tag;
     }
 }

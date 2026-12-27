@@ -34,6 +34,7 @@
   "factionterritoryconnector.raid.too_far": "Go to the city first. You have to be within %s chunks of its border.",
   "factionterritoryconnector.raid.too_few": "You need at least %s members of your faction near the city.",
   "factionterritoryconnector.raid.nobody_home": "Nobody from this city is online to defend it.",
+  "factionterritoryconnector.raid.nobody_home_days": "Nobody from this city is online to defend it. It can only be raided without them after %s days away.",
   "factionterritoryconnector.raid.title": "%s is under attack",
   "factionterritoryconnector.raid.subtitle": "%s is coming",
   "factionterritoryconnector.raid.warning": "%1$s will raid %2$s in %3$s seconds. Get to the city!",
