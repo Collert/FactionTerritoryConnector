@@ -9,10 +9,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 
 import javax.annotation.Nullable;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,23 +28,43 @@ import java.util.UUID;
 public final class RecruitsClaimEditor {
     private RecruitsClaimEditor() {}
 
+    /**
+     * Fills one claim at a time, chunk by touching chunk, so that one piece of land doesn't end up as several claims:
+     * those would be besieged separately.
+     */
     public static void add(ServerLevel overworld, Collection<ChunkPos> chunks, RecruitsFaction faction, UUID leader) {
         RecruitsClaimManager manager = ClaimEvents.recruitsClaimManager;
         Set<RecruitsClaim> changed = new LinkedHashSet<>();
-        // The manager's lookup only updates when a claim is saved, so remember this call's chunks separately.
-        Map<ChunkPos, RecruitsClaim> added = new HashMap<>();
-        for (ChunkPos pos : chunks) {
-            RecruitsClaim target = findNeighbour(manager, added, pos, faction);
+        List<ChunkPos> starts = new ArrayList<>(chunks);
+        // Beside our own land first, then from one corner, so what's left over stays in one piece.
+        starts.sort(Comparator.comparing((ChunkPos pos) -> findNeighbour(manager, pos, faction) == null)
+                .thenComparingInt(pos -> pos.x + pos.z));
+        Set<ChunkPos> left = new HashSet<>(chunks);
+        for (ChunkPos start : starts) {
+            if (!left.contains(start)) continue;
+            RecruitsClaim target = findNeighbour(manager, start, faction);
             if (target == null) {
                 target = new RecruitsClaim(faction.getTeamDisplayName(), faction);
-                target.setCenter(pos);
+                target.setCenter(start);
                 target.setPlayer(new RecruitsPlayerInfo(leader, faction.getTeamLeaderName(), faction));
             }
-            target.addChunk(pos);
-            added.put(pos, target);
+            Deque<ChunkPos> next = new ArrayDeque<>(List.of(start));
+            while (!next.isEmpty() && target.getClaimedChunks().size() < RecruitsClaim.MAX_SIZE) {
+                ChunkPos pos = next.poll();
+                if (!left.remove(pos)) continue;
+                target.addChunk(pos);
+                next.addAll(List.of(neighbours(pos)));
+            }
             changed.add(target);
         }
         for (RecruitsClaim claim : changed) manager.addOrUpdateClaim(overworld, claim);
+    }
+
+    private static ChunkPos[] neighbours(ChunkPos pos) {
+        return new ChunkPos[]{
+                new ChunkPos(pos.x + 1, pos.z), new ChunkPos(pos.x - 1, pos.z),
+                new ChunkPos(pos.x, pos.z + 1), new ChunkPos(pos.x, pos.z - 1)
+        };
     }
 
     public static void remove(ServerLevel overworld, Collection<ChunkPos> chunks) {
@@ -63,14 +87,9 @@ public final class RecruitsClaimEditor {
     }
 
     @Nullable
-    private static RecruitsClaim findNeighbour(RecruitsClaimManager manager, Map<ChunkPos, RecruitsClaim> added,
-                                               ChunkPos pos, RecruitsFaction faction) {
-        ChunkPos[] neighbours = {
-                new ChunkPos(pos.x + 1, pos.z), new ChunkPos(pos.x - 1, pos.z),
-                new ChunkPos(pos.x, pos.z + 1), new ChunkPos(pos.x, pos.z - 1)
-        };
-        for (ChunkPos neighbour : neighbours) {
-            RecruitsClaim claim = added.containsKey(neighbour) ? added.get(neighbour) : manager.getClaim(neighbour);
+    private static RecruitsClaim findNeighbour(RecruitsClaimManager manager, ChunkPos pos, RecruitsFaction faction) {
+        for (ChunkPos neighbour : neighbours(pos)) {
+            RecruitsClaim claim = manager.getClaim(neighbour);
             if (claim != null && !claim.isUnderSiege && claim.getClaimedChunks().size() < RecruitsClaim.MAX_SIZE
                     && Factions.isSame(Factions.ownerOf(claim), faction)) {
                 return claim;
