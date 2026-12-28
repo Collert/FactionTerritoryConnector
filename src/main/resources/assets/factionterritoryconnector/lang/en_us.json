@@ -1,5 +1,6 @@
 {
   "factionterritoryconnector.land": "%s land",
+  "factionterritoryconnector.owner": "City of %s",
   "factionterritoryconnector.besieged": "Under siege",
   "factionterritoryconnector.menu.no_faction": "Join a faction to claim land outside your city",
   "factionterritoryconnector.menu.not_leader": "Only your faction's leader can claim land",

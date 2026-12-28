@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public final class Network {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(FactionTerritoryConnector.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 

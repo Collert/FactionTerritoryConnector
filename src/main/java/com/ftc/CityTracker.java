@@ -149,11 +149,13 @@ public class CityTracker {
         Owners.get(server).byDimension.forEach((dimension, owners) -> groupByColony(owners).forEach((id, chunks) -> {
             IColony colony = IColonyManager.getInstance().getColonyByDimension(id, dimension);
             if (colony == null) return; // Deleted. Its chunks are cleaned up when they next load.
-            RecruitsFaction faction = Factions.ofPlayerName(server, colony.getPermissions().getOwnerName());
+            String ownerName = colony.getPermissions().getOwnerName();
+            if (ownerName == null || ownerName.startsWith("[")) return; // "[abandoned]": nobody's city, so not on the map.
+            RecruitsFaction faction = Factions.ofPlayerName(server, ownerName);
             Integer color = colony.getTeamColonyColor() == null ? null : colony.getTeamColonyColor().getColor();
             UUID owner = colony.getPermissions().getOwner();
             City city = new City(dimension, id, colony.getName(), color == null ? 0xFFFFFF : color,
-                    owner == null ? Util.NIL_UUID : owner, faction == null ? "" : faction.getStringID(), chunks);
+                    owner == null ? Util.NIL_UUID : owner, ownerName, faction == null ? "" : faction.getStringID(), chunks);
             result.put(city.key(), city);
         }));
         return result;

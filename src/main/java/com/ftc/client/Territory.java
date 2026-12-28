@@ -12,15 +12,22 @@ import javax.annotation.Nullable;
  *
  * @param key       chunks with the same key belong together, so there's no border line between them
  * @param cityName  null for faction land outside cities
+ * @param cityOwner the player who owns the city
  * @param factionId empty if a city's owner has no faction
  */
-public record Territory(String key, @Nullable String cityName, String factionId, String factionName, int color, boolean besieged) {
+public record Territory(String key, @Nullable String cityName, @Nullable String cityOwner, String factionId, String factionName, int color, boolean besieged) {
 
     public Component title() {
         return cityName != null ? Component.literal(cityName) : factionLand();
     }
 
-    /** The second line: whose land a city is on. */
+    /** Who owns the city, or null for faction land. */
+    @Nullable
+    public Component owner() {
+        return cityOwner == null ? null : Component.translatable("factionterritoryconnector.owner", cityOwner);
+    }
+
+    /** The last line: whose land a city is on. */
     @Nullable
     public Component subtitle() {
         return cityName != null && !factionId.isEmpty() ? factionLand() : null;

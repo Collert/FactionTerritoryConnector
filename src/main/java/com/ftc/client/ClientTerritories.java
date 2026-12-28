@@ -92,11 +92,11 @@ public final class ClientTerritories {
         for (RecruitsClaim claim : new ArrayList<>(ClientManager.recruitsClaims)) {
             if (claim.isRemoved || claim.getOwnerFaction() == null) continue;
             String id = claim.getOwnerFactionStringID();
-            Territory territory = new Territory("claim:" + id + ":" + claim.isUnderSiege, null, id, factionName(id), factionColor(id), claim.isUnderSiege);
+            Territory territory = new Territory("claim:" + id + ":" + claim.isUnderSiege, null, null, id, factionName(id), factionColor(id), claim.isUnderSiege);
             for (Object chunk : claim.getClaimedChunks()) put(result, Level.OVERWORLD, ((ChunkPos) chunk).toLong(), territory);
         }
         for (City city : cities.values()) {
-            Territory territory = new Territory("city:" + city.id(), city.name(), city.factionId(), factionName(city.factionId()), city.color(), false);
+            Territory territory = new Territory("city:" + city.id(), city.name(), city.ownerName(), city.factionId(), factionName(city.factionId()), city.color(), false);
             city.chunks().forEach((long chunk) -> {
                 DimensionLand here = result.get(city.dimension());
                 Territory claimed = here == null ? null : here.chunks().get(chunk);

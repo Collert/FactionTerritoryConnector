@@ -110,6 +110,7 @@ public final class TerritoryHud {
     private static List<Component> lines(Territory territory) {
         List<Component> lines = new ArrayList<>();
         lines.add(territory.title());
+        if (territory.owner() != null) lines.add(territory.owner().copy().withStyle(ChatFormatting.GRAY));
         if (territory.subtitle() != null) lines.add(territory.subtitle().copy().withStyle(ChatFormatting.GRAY));
         if (territory.besieged()) lines.add(Component.translatable("factionterritoryconnector.besieged").withStyle(ChatFormatting.RED));
         return lines;

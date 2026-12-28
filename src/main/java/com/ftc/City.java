@@ -15,7 +15,7 @@ import java.util.UUID;
  * @param factionId the faction of the city's owner, or an empty string
  * @param chunks    the chunks the colony owns, as {@link net.minecraft.world.level.ChunkPos#toLong}
  */
-public record City(ResourceKey<Level> dimension, int id, String name, int color, UUID owner, String factionId, LongSet chunks) {
+public record City(ResourceKey<Level> dimension, int id, String name, int color, UUID owner, String ownerName, String factionId, LongSet chunks) {
 
     public record Key(ResourceKey<Level> dimension, int id) {
         public void write(FriendlyByteBuf buf) {
@@ -37,13 +37,14 @@ public record City(ResourceKey<Level> dimension, int id, String name, int color,
         buf.writeUtf(name);
         buf.writeInt(color);
         buf.writeUUID(owner);
+        buf.writeUtf(ownerName);
         buf.writeUtf(factionId);
         buf.writeLongArray(chunks.toLongArray());
     }
 
     public static City read(FriendlyByteBuf buf) {
         Key key = Key.read(buf);
-        return new City(key.dimension(), key.id(), buf.readUtf(), buf.readInt(), buf.readUUID(), buf.readUtf(),
+        return new City(key.dimension(), key.id(), buf.readUtf(), buf.readInt(), buf.readUUID(), buf.readUtf(), buf.readUtf(),
                 new LongOpenHashSet(buf.readLongArray()));
     }
 }
