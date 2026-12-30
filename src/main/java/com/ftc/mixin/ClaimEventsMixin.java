@@ -44,7 +44,7 @@ public class ClaimEventsMixin {
     }
 
     /** The only place where a siege wears a claim down. */
-    @Redirect(method = "onServerTick", at = @At(value = "INVOKE",
+    @Redirect(method = "tickActiveSieges", at = @At(value = "INVOKE",
             target = "Lcom/talhanation/recruits/world/RecruitsClaim;setHealth(I)V"))
     private void ftc$wearDown(RecruitsClaim claim, int health) {
         int full = claim.getHealth() - health;

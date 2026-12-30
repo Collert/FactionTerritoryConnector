@@ -1,5 +1,6 @@
 package com.ftc;
 
+import com.talhanation.recruits.config.RecruitsServerConfig;
 import com.talhanation.recruits.ClaimEvents;
 import com.talhanation.recruits.world.RecruitsClaim;
 import com.talhanation.recruits.world.RecruitsClaimManager;
@@ -49,7 +50,7 @@ public final class RecruitsClaimEditor {
                 target.setPlayer(new RecruitsPlayerInfo(leader, faction.getTeamLeaderName(), faction));
             }
             Deque<ChunkPos> next = new ArrayDeque<>(List.of(start));
-            while (!next.isEmpty() && target.getClaimedChunks().size() < RecruitsClaim.MAX_SIZE) {
+            while (!next.isEmpty() && target.getClaimedChunks().size() < RecruitsServerConfig.MaxClaimChunks.get()) {
                 ChunkPos pos = next.poll();
                 if (!left.remove(pos)) continue;
                 target.addChunk(pos);
@@ -90,7 +91,7 @@ public final class RecruitsClaimEditor {
     private static RecruitsClaim findNeighbour(RecruitsClaimManager manager, ChunkPos pos, RecruitsFaction faction) {
         for (ChunkPos neighbour : neighbours(pos)) {
             RecruitsClaim claim = manager.getClaim(neighbour);
-            if (claim != null && !claim.isUnderSiege && claim.getClaimedChunks().size() < RecruitsClaim.MAX_SIZE
+            if (claim != null && !claim.isUnderSiege && claim.getClaimedChunks().size() < RecruitsServerConfig.MaxClaimChunks.get()
                     && Factions.isSame(Factions.ownerOf(claim), faction)) {
                 return claim;
             }
